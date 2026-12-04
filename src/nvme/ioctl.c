@@ -20,6 +20,7 @@
 
 #include <sys/ioctl.h>
 #include <sys/stat.h>
+#include <sys/sysmacros.h>
 #include <sys/time.h>
 
 #include <ccan/build_assert/build_assert.h>
@@ -347,17 +348,17 @@ enum {
  * if IORING_OP_URING_CMD is not supported, fallback to ioctl interface.
  */
 __attribute__((constructor))
-static void nvme_uring_cmd_probe()
+static void nvme_uring_cmd_probe(void)
 {
 	struct io_uring_probe *probe = io_uring_get_probe();
 
 	if (!probe)
 		return;
 
-	if (!io_uring_opcode_supported(probe, IORING_OP_URING_CMD))
-		return;
+	if (io_uring_opcode_supported(probe, IORING_OP_URING_CMD))
+		io_uring_kernel_support = IO_URING_AVAILABLE;
 
-	io_uring_kernel_support = IO_URING_AVAILABLE;
+	io_uring_free_probe(probe);
 }
 
 static int nvme_uring_cmd_setup(struct io_uring *ring)
@@ -369,6 +370,26 @@ static int nvme_uring_cmd_setup(struct io_uring *ring)
 static void nvme_uring_cmd_exit(struct io_uring *ring)
 {
 	io_uring_queue_exit(ring);
+}
+
+static bool nvme_chr_supports_admin_uring(const struct stat *st)
+{
+	char subsys_path[128], target[256];
+	const char *base;
+	ssize_t len;
+
+	snprintf(subsys_path, sizeof(subsys_path),
+		 "/sys/dev/char/%u:%u/subsystem",
+		 major(st->st_rdev), minor(st->st_rdev));
+	len = readlink(subsys_path, target, sizeof(target) - 1);
+	if (len <= 0)
+		return true;
+
+	target[len] = '\0';
+	base = strrchr(target, '/');
+	base = base ? base + 1 : target;
+	/* /dev/ng* only accepts NVME_URING_CMD_IO; admin logs must use ioctl */
+	return strcmp(base, "nvme-generic") != 0;
 }
 
 static int nvme_uring_cmd_admin_passthru_async(struct io_uring *ring, struct nvme_get_log_args *args)
@@ -431,27 +452,36 @@ static int nvme_uring_cmd_wait_complete(struct io_uring *ring, int n)
 {
 	struct nvme_get_log_args *args;
 	struct io_uring_cqe *cqe;
-	int i, ret = 0;
+	int i, ret = 0, first_err = 0, first_errno = 0;
 
 	for (i = 0; i < n; i++) {
-		ret = io_uring_wait_cqe(ring, &cqe);
+		do {
+			ret = io_uring_wait_cqe(ring, &cqe);
+		} while (ret == -EINTR);
 		if (ret) {
 			errno = -ret;
 			return -1;
 		}
 
-		if (cqe->res) {
-			args = (struct nvme_get_log_args *)cqe->user_data;
-			if (args->result)
-				*args->result = cqe->res;
-			ret = cqe->res;
-			break;
+		/* Drain all n in-flight CQEs so device DMA cannot outlive caller buffers */
+		if (cqe->res && !first_err) {
+			if (cqe->res < 0) {
+				first_err = -1;
+				first_errno = -cqe->res;
+			} else {
+				args = (struct nvme_get_log_args *)(uintptr_t)cqe->user_data;
+				if (args && args->result)
+					*args->result = cqe->res;
+				first_err = cqe->res;
+			}
 		}
 
 		io_uring_cqe_seen(ring, cqe);
 	}
 
-	return ret;
+	if (first_err < 0)
+		errno = first_errno;
+	return first_err;
 }
 #endif
 
@@ -460,7 +490,8 @@ int nvme_get_log_page(int fd, __u32 xfer_len, struct nvme_get_log_args *args)
 	__u64 offset = 0, xfer, data_len = args->len;
 	__u64 start = args->lpo;
 	bool retain = args->rae;
-	void *ptr = args->log;
+	void *orig_ptr = args->log;
+	void *ptr = orig_ptr;
 	int ret;
 
 	args->fd = fd;
@@ -473,15 +504,15 @@ int nvme_get_log_page(int fd, __u32 xfer_len, struct nvme_get_log_args *args)
 	struct io_uring ring;
 	struct stat st;
 	bool use_uring = false;
+	bool uring_completed = false;
 
-	if (io_uring_kernel_support == IO_URING_AVAILABLE) {
-		if (fstat(fd, &st) == 0 && S_ISCHR(st.st_mode)) {
+	if (io_uring_kernel_support == IO_URING_AVAILABLE &&
+	    fstat(fd, &st) == 0 && S_ISCHR(st.st_mode) &&
+	    nvme_chr_supports_admin_uring(&st)) {
+		if (nvme_uring_cmd_setup(&ring) == 0)
 			use_uring = true;
-
-			if (nvme_uring_cmd_setup(&ring))
-				return -1;
-		}
 	}
+retry_ioctl:
 #endif
 	/*
 	 * 4k is the smallest possible transfer unit, so restricting to 4k
@@ -510,12 +541,37 @@ int nvme_get_log_page(int fd, __u32 xfer_len, struct nvme_get_log_args *args)
 			if (n >= NVME_URING_ENTRIES) {
 				ret = nvme_uring_cmd_wait_complete(&ring, n);
 				n = 0;
+				if (ret) {
+					int saved_errno = errno;
+
+					nvme_uring_cmd_exit(&ring);
+					/* Retry via ioctl if fd rejected admin uring */
+					if (!uring_completed && ret < 0 &&
+					    (saved_errno == ENOTTY ||
+					     saved_errno == EOPNOTSUPP ||
+					     saved_errno == EACCES)) {
+						use_uring = false;
+						offset = 0;
+						ptr = orig_ptr;
+						goto retry_ioctl;
+					}
+					errno = saved_errno;
+					return ret;
+				}
+				uring_completed = true;
+			}
+			ret = nvme_uring_cmd_admin_passthru_async(&ring, args);
+			if (ret) {
+				int saved_errno = errno;
+
+				/* Reap already-submitted SQEs before tearing down the ring */
+				if (n > 0)
+					nvme_uring_cmd_wait_complete(&ring, n);
+				nvme_uring_cmd_exit(&ring);
+				errno = saved_errno;
+				return ret;
 			}
 			n += 1;
-			ret = nvme_uring_cmd_admin_passthru_async(&ring, args);
-
-			if (ret)
-				nvme_uring_cmd_exit(&ring);
 		} else
 #endif
 		ret = nvme_get_log(args);
@@ -528,10 +584,24 @@ int nvme_get_log_page(int fd, __u32 xfer_len, struct nvme_get_log_args *args)
 
 #ifdef CONFIG_LIBURING
 	if (io_uring_kernel_support == IO_URING_AVAILABLE && use_uring) {
+		int saved_errno;
+
 		ret = nvme_uring_cmd_wait_complete(&ring, n);
+		saved_errno = errno;
 		nvme_uring_cmd_exit(&ring);
-		if (ret)
+		if (ret) {
+			if (!uring_completed && ret < 0 &&
+			    (saved_errno == ENOTTY ||
+			     saved_errno == EOPNOTSUPP ||
+			     saved_errno == EACCES)) {
+				use_uring = false;
+				offset = 0;
+				ptr = orig_ptr;
+				goto retry_ioctl;
+			}
+			errno = saved_errno;
 			return ret;
+		}
 	}
 #endif
 	return 0;
