@@ -2315,6 +2315,41 @@ static void test_mi_ctrl_health_errors(nvme_mi_ep_t ep)
 	assert(rc == -1 && errno == EPROTO);
 }
 
+static __u32 ref_crc32c(__u32 crc, const unsigned char *p, size_t len)
+{
+	while (len--) {
+		int b;
+
+		crc ^= *p++;
+		for (b = 0; b < 8; b++)
+			crc = (crc >> 1) ^ ((crc & 1) ? 0x82F63B78u : 0);
+	}
+	return crc;
+}
+
+static void test_crc32c_equivalence(nvme_mi_ep_t ep)
+{
+	unsigned char buf[4128];
+	size_t i, off, len;
+
+	(void)ep;
+	for (i = 0; i < sizeof(buf); i++)
+		buf[i] = (unsigned char)((i * 131u + 17u) & 0xffu);
+
+	assert(nvme_mi_crc32_update(0xffffffffu, NULL, 0) == 0xffffffffu);
+
+	for (off = 0; off < 16; off++) {
+		for (len = 0; len <= 257; len++) {
+			__u32 got = nvme_mi_crc32_update(0xffffffffu, buf + off, len);
+			__u32 exp = ref_crc32c(0xffffffffu, buf + off, len);
+
+			assert(got == exp);
+		}
+		assert(nvme_mi_crc32_update(0xffffffffu, buf + off, 4097) ==
+		       ref_crc32c(0xffffffffu, buf + off, 4097));
+	}
+}
+
 #define DEFINE_TEST(name) { #name, test_ ## name }
 struct test {
 	const char *name;
@@ -2365,6 +2400,7 @@ struct test {
 	DEFINE_TEST(mi_ctrl_health_flags),
 	DEFINE_TEST(mi_ctrl_health_autopaging),
 	DEFINE_TEST(mi_ctrl_health_errors),
+	DEFINE_TEST(crc32c_equivalence),
 };
 
 static void run_test(struct test *test, FILE *logfd, nvme_mi_ep_t ep)
