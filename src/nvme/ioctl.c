@@ -10,6 +10,7 @@
 #include <fcntl.h>
 #ifdef CONFIG_LIBURING
 #include <liburing.h>
+#include <sys/sysmacros.h>
 #endif
 #include <stdint.h>
 #include <stdio.h>
@@ -354,10 +355,10 @@ static void nvme_uring_cmd_probe()
 	if (!probe)
 		return;
 
-	if (!io_uring_opcode_supported(probe, IORING_OP_URING_CMD))
-		return;
+	if (io_uring_opcode_supported(probe, IORING_OP_URING_CMD))
+		io_uring_kernel_support = IO_URING_AVAILABLE;
 
-	io_uring_kernel_support = IO_URING_AVAILABLE;
+	io_uring_free_probe(probe);
 }
 
 static int nvme_uring_cmd_setup(struct io_uring *ring)
@@ -369,6 +370,31 @@ static int nvme_uring_cmd_setup(struct io_uring *ring)
 static void nvme_uring_cmd_exit(struct io_uring *ring)
 {
 	io_uring_queue_exit(ring);
+}
+
+static bool nvme_uring_admin_supported(int fd)
+{
+	char subsys_path[128], target[256];
+	const char *base;
+	struct stat st;
+	ssize_t len;
+
+	if (io_uring_kernel_support != IO_URING_AVAILABLE)
+		return false;
+	if (fstat(fd, &st) || !S_ISCHR(st.st_mode))
+		return false;
+
+	snprintf(subsys_path, sizeof(subsys_path),
+		 "/sys/dev/char/%u:%u/subsystem",
+		 major(st.st_rdev), minor(st.st_rdev));
+	len = readlink(subsys_path, target, sizeof(target) - 1);
+	if (len <= 0)
+		return false;
+
+	target[len] = '\0';
+	base = strrchr(target, '/');
+	base = base ? base + 1 : target;
+	return !strcmp(base, "nvme");
 }
 
 static int nvme_uring_cmd_admin_passthru_async(struct io_uring *ring, struct nvme_get_log_args *args)
@@ -431,27 +457,33 @@ static int nvme_uring_cmd_wait_complete(struct io_uring *ring, int n)
 {
 	struct nvme_get_log_args *args;
 	struct io_uring_cqe *cqe;
-	int i, ret = 0;
+	int i, ret, err = 0;
 
 	for (i = 0; i < n; i++) {
-		ret = io_uring_wait_cqe(ring, &cqe);
+		do {
+			ret = io_uring_wait_cqe(ring, &cqe);
+		} while (ret == -EINTR);
 		if (ret) {
 			errno = -ret;
 			return -1;
 		}
 
-		if (cqe->res) {
-			args = (struct nvme_get_log_args *)cqe->user_data;
-			if (args->result)
-				*args->result = cqe->res;
-			ret = cqe->res;
-			break;
+		if (cqe->res && !err) {
+			if (cqe->res < 0) {
+				errno = -cqe->res;
+				err = -1;
+			} else {
+				args = (struct nvme_get_log_args *)(uintptr_t)cqe->user_data;
+				if (args->result)
+					*args->result = cqe->res;
+				err = cqe->res;
+			}
 		}
 
 		io_uring_cqe_seen(ring, cqe);
 	}
 
-	return ret;
+	return err;
 }
 #endif
 
@@ -461,7 +493,7 @@ int nvme_get_log_page(int fd, __u32 xfer_len, struct nvme_get_log_args *args)
 	__u64 start = args->lpo;
 	bool retain = args->rae;
 	void *ptr = args->log;
-	int ret;
+	int ret = 0;
 
 	args->fd = fd;
 
@@ -469,19 +501,10 @@ int nvme_get_log_page(int fd, __u32 xfer_len, struct nvme_get_log_args *args)
 		xfer_len = NVME_LOG_PAGE_PDU_SIZE;
 
 #ifdef CONFIG_LIBURING
-	int n = 0;
 	struct io_uring ring;
-	struct stat st;
-	bool use_uring = false;
-
-	if (io_uring_kernel_support == IO_URING_AVAILABLE) {
-		if (fstat(fd, &st) == 0 && S_ISCHR(st.st_mode)) {
-			use_uring = true;
-
-			if (nvme_uring_cmd_setup(&ring))
-				return -1;
-		}
-	}
+	int n = 0;
+	bool use_uring = nvme_uring_admin_supported(fd) &&
+			 !nvme_uring_cmd_setup(&ring);
 #endif
 	/*
 	 * 4k is the smallest possible transfer unit, so restricting to 4k
@@ -506,35 +529,39 @@ int nvme_get_log_page(int fd, __u32 xfer_len, struct nvme_get_log_args *args)
 		args->log = ptr;
 		args->rae = offset + xfer < data_len || retain;
 #ifdef CONFIG_LIBURING
-		if (io_uring_kernel_support == IO_URING_AVAILABLE && use_uring) {
+		if (use_uring) {
 			if (n >= NVME_URING_ENTRIES) {
 				ret = nvme_uring_cmd_wait_complete(&ring, n);
 				n = 0;
+				if (ret)
+					break;
 			}
-			n += 1;
 			ret = nvme_uring_cmd_admin_passthru_async(&ring, args);
-
-			if (ret)
-				nvme_uring_cmd_exit(&ring);
+			if (!ret)
+				n++;
 		} else
 #endif
 		ret = nvme_get_log(args);
 		if (ret)
-			return ret;
+			break;
 
 		offset += xfer;
 		ptr += xfer;
 	} while (offset < data_len);
 
 #ifdef CONFIG_LIBURING
-	if (io_uring_kernel_support == IO_URING_AVAILABLE && use_uring) {
-		ret = nvme_uring_cmd_wait_complete(&ring, n);
+	if (use_uring) {
+		int saved_errno = errno;
+		int err = nvme_uring_cmd_wait_complete(&ring, n);
+
 		nvme_uring_cmd_exit(&ring);
 		if (ret)
-			return ret;
+			errno = saved_errno;
+		else
+			ret = err;
 	}
 #endif
-	return 0;
+	return ret;
 }
 
 static int read_ana_chunk(int fd, enum nvme_log_ana_lsp lsp, bool rae,
