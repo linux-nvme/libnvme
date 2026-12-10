@@ -2924,6 +2924,7 @@ static nvme_ns_t nvme_ns_open(const char *sys_path, const char *name)
 	return n;
 
 free_ns:
+	nvme_ns_release_fd(n);
 	free(n->generic_name);
 	free(n->name);
 free_ns_head:
