@@ -1,14 +1,18 @@
 # libnvme
 
 ![MesonBuild](https://github.com/linux-nvme/libnvme/actions/workflows/build.yml/badge.svg)
-![PyBuild](https://github.com/linux-nvme/libnvme/actions/workflows/release-python.yml/badge.svg)
-[![PyPI](https://img.shields.io/pypi/v/libnvme)](https://pypi.org/project/libnvme/)
-[![PyPI - Wheel](https://img.shields.io/pypi/wheel/libnvme)](https://pypi.org/project/libnvme/)
 ![GitHub](https://img.shields.io/github/license/linux-nvme/libnvme)
 [![codecov](https://codecov.io/gh/linux-nvme/libnvme/branch/master/graph/badge.svg)](https://codecov.io/gh/linux-nvme/libnvme)
-[![Read the Docs](https://img.shields.io/readthedocs/libnvme)](https://libnvme.readthedocs.io/en/latest/)
 
-This is the libnvme development C library. libnvme provides type
+libnvme 1.x is in maintenance mode: it only gets bug fixes. The
+development continues with libnvme 3 in the nvme-cli repository:
+
+  https://github.com/linux-nvme/nvme-cli
+
+The documentation on Read the Docs and the `libnvme3` package on PyPI are
+for libnvme 3. New versions of libnvme 1.x are not uploaded to PyPI.
+
+This is the libnvme C library. libnvme provides type
 definitions for NVMe specification structures, enumerations, and bit
 fields, helper functions to construct, dispatch, and decode commands
 and payloads, and utilities to connect, scan, and manage nvme devices
