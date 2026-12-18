@@ -1,6 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: LGPL-2.1-or-later
 
+set -e
+
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
 # build man docs
