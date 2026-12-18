@@ -3,20 +3,26 @@ name: release
 
 on:
   push:
-    branches: [master]
     tags:
-      - '**'
+      - 'v*'
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/v') && github.repository == 'linux-nvme/libnvme'
+    if: github.repository == 'linux-nvme/libnvme'
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
       - name: Create Release
         run: |
-          gh release create "${GITHUB_REF_NAME}" --generate-notes
+          args=(--generate-notes)
+          if [[ "${GITHUB_REF_NAME}" == *-rc* ]]; then
+            args+=(--prerelease)
+          fi
+          gh release create "${GITHUB_REF_NAME}" "${args[@]}"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
