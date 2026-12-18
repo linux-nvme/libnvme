@@ -1,0 +1,25 @@
+.TH "nvme_mi_pcie_config_read" 9 "nvme_mi_pcie_config_read" "December 2026" "libnvme API manual" LINUX
+.SH NAME
+nvme_mi_pcie_config_read \- Perform a PCIe Configuration Read command.
+.SH SYNOPSIS
+.B "int" nvme_mi_pcie_config_read
+.BI "(nvme_mi_ctrl_t ctrl "  ","
+.BI "__u16 offset "  ","
+.BI "__u16 length "  ","
+.BI "void *data "  ");"
+.SH ARGUMENTS
+.IP "ctrl" 12
+Controller to query
+.IP "offset" 12
+Starting byte offset in PCIe Configuration Space (0..4095)
+.IP "length" 12
+Number of bytes to read (1..4096; \fIoffset\fP + \fIlength\fP <= 4096)
+.IP "data" 12
+Buffer to populate with \fIlength\fP bytes of configuration data
+.SH "DESCRIPTION"
+Reads \fIlength\fP bytes from the 4 KiB PCIe Configuration Space of \fIctrl\fP
+starting at \fIoffset\fP (Opcode 0x00, NVMe-MI section 7.1). Wire 4-byte dword
+padding is handled transparently.
+.SH "RETURN"
+0 on success, a positive NVMe-MI response status code (see
+\fIenum nvme_mi_resp_status\fP), or -1 with errno set otherwise.

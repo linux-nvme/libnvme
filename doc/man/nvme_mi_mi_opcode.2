@@ -1,4 +1,4 @@
-.TH "libnvme" 9 "enum nvme_mi_mi_opcode" "June 2026" "API Manual" LINUX
+.TH "libnvme" 9 "enum nvme_mi_mi_opcode" "December 2026" "API Manual" LINUX
 .SH NAME
 enum nvme_mi_mi_opcode \- Operation code for supported NVMe-MI commands.
 .SH SYNOPSIS
@@ -9,6 +9,10 @@ enum nvme_mi_mi_opcode {
 .br
 .br
 .BI "    nvme_mi_mi_opcode_subsys_health_status_poll"
+, 
+.br
+.br
+.BI "    nvme_mi_mi_opcode_ctrl_health_status_poll"
 , 
 .br
 .br
@@ -24,6 +28,8 @@ enum nvme_mi_mi_opcode {
 Read NVMe-MI Data Structure
 .IP "nvme_mi_mi_opcode_subsys_health_status_poll" 12
 Subsystem Health Status Poll
+.IP "nvme_mi_mi_opcode_ctrl_health_status_poll" 12
+Controller Health Status Poll
 .IP "nvme_mi_mi_opcode_configuration_set" 12
 MI Configuration Set
 .IP "nvme_mi_mi_opcode_configuration_get" 12

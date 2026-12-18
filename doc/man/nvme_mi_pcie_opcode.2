@@ -1,0 +1,42 @@
+.TH "libnvme" 9 "enum nvme_mi_pcie_opcode" "December 2026" "API Manual" LINUX
+.SH NAME
+enum nvme_mi_pcie_opcode \- Operation code for NVMe-MI PCIe commands.
+.SH SYNOPSIS
+enum nvme_mi_pcie_opcode {
+.br
+.BI "    nvme_mi_pcie_opcode_cfg_read"
+, 
+.br
+.br
+.BI "    nvme_mi_pcie_opcode_cfg_write"
+, 
+.br
+.br
+.BI "    nvme_mi_pcie_opcode_mem_read"
+, 
+.br
+.br
+.BI "    nvme_mi_pcie_opcode_mem_write"
+, 
+.br
+.br
+.BI "    nvme_mi_pcie_opcode_io_read"
+, 
+.br
+.br
+.BI "    nvme_mi_pcie_opcode_io_write"
+
+};
+.SH Constants
+.IP "nvme_mi_pcie_opcode_cfg_read" 12
+PCIe Configuration Read (Section 7.1)
+.IP "nvme_mi_pcie_opcode_cfg_write" 12
+PCIe Configuration Write (Section 7.2)
+.IP "nvme_mi_pcie_opcode_mem_read" 12
+PCIe Memory Read (Section 7.5)
+.IP "nvme_mi_pcie_opcode_mem_write" 12
+PCIe Memory Write (Section 7.6)
+.IP "nvme_mi_pcie_opcode_io_read" 12
+PCIe I/O Read (Section 7.3)
+.IP "nvme_mi_pcie_opcode_io_write" 12
+PCIe I/O Write (Section 7.4)

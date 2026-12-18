@@ -1,0 +1,26 @@
+.TH "nvme_mi_mi_controller_health_status_poll_all" 9 "nvme_mi_mi_controller_health_status_poll_all" "December 2026" "libnvme API manual" LINUX
+.SH NAME
+nvme_mi_mi_controller_health_status_poll_all \- Read Controller Health Data Structure for all controllers from the NVM subsystem
+.SH SYNOPSIS
+.B "int" nvme_mi_mi_controller_health_status_poll_all
+.BI "(nvme_mi_ep_t ep "  ","
+.BI "bool clear "  ","
+.BI "struct nvme_mi_ctrl_health_status *entries "  ","
+.BI "unsigned int *num_entries "  ");"
+.SH ARGUMENTS
+.IP "ep" 12
+Endpoint for MI communication
+.IP "clear" 12
+Flag to clear changed flags for returned controllers
+.IP "entries" 12
+Buffer to receive health data structures
+.IP "num_entries" 12
+In/Out: on input, maximum entries to return; on successful
+return, the number of entries populated in \fIentries\fP. Left
+unmodified on error.
+.SH "DESCRIPTION"
+Convenience helper to query all controller types starting from ID 0 with
+Report All enabled.
+.SH "RETURN"
+The nvme command status if a response was received (see
+\fIenum nvme_status_field\fP) or -1 with errno set otherwise..

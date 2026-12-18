@@ -1,4 +1,4 @@
-.TH "libnvme" 9 "struct nvme_mi_ctrl_health_status" "June 2026" "API Manual" LINUX
+.TH "libnvme" 9 "struct nvme_mi_ctrl_health_status" "December 2026" "API Manual" LINUX
 .SH NAME
 struct nvme_mi_ctrl_health_status \- Controller Health Data Structure (CHDS)
 .SH SYNOPSIS
@@ -16,7 +16,9 @@ struct nvme_mi_ctrl_health_status {
 .br
 .BI "    __u8 cwarn;"
 .br
-.BI "    __u8 rsvd9[7];"
+.BI "    __le16 chscf;"
+.br
+.BI "    __u8 rsvd11[5];"
 .br
 .BI "
 };
@@ -35,5 +37,7 @@ Percentage Used
 Available Spare
 .IP "cwarn" 12
 Critical Warning
-.IP "rsvd9" 12
+.IP "chscf" 12
+Controller Health Status Changed Flags (CHSCF)
+.IP "rsvd11" 12
 Reserved

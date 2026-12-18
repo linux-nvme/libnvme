@@ -1,0 +1,30 @@
+.TH "libnvme" 9 "enum nvme_mi_chsp_dw0" "December 2026" "API Manual" LINUX
+.SH NAME
+enum nvme_mi_chsp_dw0 \- Controller Health Status Poll - NVMe Management Dword 0
+.SH SYNOPSIS
+enum nvme_mi_chsp_dw0 {
+.br
+.BI "    NVME_MI_CHSP_DW0_INCF"
+, 
+.br
+.br
+.BI "    NVME_MI_CHSP_DW0_INCPF"
+, 
+.br
+.br
+.BI "    NVME_MI_CHSP_DW0_INCVF"
+, 
+.br
+.br
+.BI "    NVME_MI_CHSP_DW0_ALL"
+
+};
+.SH Constants
+.IP "NVME_MI_CHSP_DW0_INCF" 12
+Include PCI Functions
+.IP "NVME_MI_CHSP_DW0_INCPF" 12
+Include SR-IOV Physical Functions
+.IP "NVME_MI_CHSP_DW0_INCVF" 12
+Include SR-IOV Virtual Functions
+.IP "NVME_MI_CHSP_DW0_ALL" 12
+Report All

@@ -12312,7 +12312,8 @@ entries are of a variable lengths (TEL), TEL is always a multiple of
     __u8 pdlu;
     __u8 spare;
     __u8 cwarn;
-    __u8 rsvd9[7];
+    __le16 chscf;
+    __u8 rsvd11[5];
   };
 
 **Members**
@@ -12335,7 +12336,10 @@ entries are of a variable lengths (TEL), TEL is always a multiple of
 ``cwarn``
   Critical Warning
 
-``rsvd9``
+``chscf``
+  Controller Health Status Changed Flags (CHSCF)
+
+``rsvd11``
   Reserved
 
 
@@ -12368,6 +12372,105 @@ entries are of a variable lengths (TEL), TEL is always a multiple of
 
 ``NVME_MI_CSTS_FA``
   Firmware Activated
+
+``NVME_MI_CSTS_TCIDA``
+  Telemetry Controller-Initiated Data Available
+
+
+
+
+.. c:enum:: nvme_mi_chscf
+
+   Controller Health Status Changed Flags (CHSCF)
+
+**Constants**
+
+``NVME_MI_CHSCF_RDY``
+  Ready
+
+``NVME_MI_CHSCF_CFS``
+  Controller Fatal Status
+
+``NVME_MI_CHSCF_SHST``
+  Shutdown Status
+
+``NVME_MI_CHSCF_NSSRO``
+  NVM Subsystem Reset Occurred
+
+``NVME_MI_CHSCF_CECO``
+  Controller Enable Change Occurred
+
+``NVME_MI_CHSCF_NAC``
+  Namespace Attribute Changed
+
+``NVME_MI_CHSCF_FA``
+  Firmware Activated
+
+``NVME_MI_CHSCF_CSTS``
+  Controller Status Change
+
+``NVME_MI_CHSCF_CTEMP``
+  Composite Temperature Change
+
+``NVME_MI_CHSCF_PDLU``
+  Percentage Used
+
+``NVME_MI_CHSCF_SPARE``
+  Available Spare
+
+``NVME_MI_CHSCF_CWARN``
+  Critical Warning
+
+``NVME_MI_CHSCF_TCIDA``
+  Telemetry Controller-Initiated Data Available
+
+
+
+
+.. c:enum:: nvme_mi_chsp_dw0
+
+   Controller Health Status Poll - NVMe Management Dword 0
+
+**Constants**
+
+``NVME_MI_CHSP_DW0_INCF``
+  Include PCI Functions
+
+``NVME_MI_CHSP_DW0_INCPF``
+  Include SR-IOV Physical Functions
+
+``NVME_MI_CHSP_DW0_INCVF``
+  Include SR-IOV Virtual Functions
+
+``NVME_MI_CHSP_DW0_ALL``
+  Report All
+
+
+
+
+.. c:enum:: nvme_mi_chsp_dw1
+
+   Controller Health Status Poll - NVMe Management Dword 1
+
+**Constants**
+
+``NVME_MI_CHSP_DW1_CSTS``
+  Controller Status Changes
+
+``NVME_MI_CHSP_DW1_CTEMP``
+  Composite Temperature Changes
+
+``NVME_MI_CHSP_DW1_PDLU``
+  Percentage Used
+
+``NVME_MI_CHSP_DW1_SPARE``
+  Available Spare
+
+``NVME_MI_CHSP_DW1_CWARN``
+  Critical Warning
+
+``NVME_MI_CHSP_DW1_CCF``
+  Clear Changed Flags
 
 
 

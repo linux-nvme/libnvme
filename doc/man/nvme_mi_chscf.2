@@ -1,0 +1,84 @@
+.TH "libnvme" 9 "enum nvme_mi_chscf" "December 2026" "API Manual" LINUX
+.SH NAME
+enum nvme_mi_chscf \- Controller Health Status Changed Flags (CHSCF)
+.SH SYNOPSIS
+enum nvme_mi_chscf {
+.br
+.BI "    NVME_MI_CHSCF_RDY"
+, 
+.br
+.br
+.BI "    NVME_MI_CHSCF_CFS"
+, 
+.br
+.br
+.BI "    NVME_MI_CHSCF_SHST"
+, 
+.br
+.br
+.BI "    NVME_MI_CHSCF_NSSRO"
+, 
+.br
+.br
+.BI "    NVME_MI_CHSCF_CECO"
+, 
+.br
+.br
+.BI "    NVME_MI_CHSCF_NAC"
+, 
+.br
+.br
+.BI "    NVME_MI_CHSCF_FA"
+, 
+.br
+.br
+.BI "    NVME_MI_CHSCF_CSTS"
+, 
+.br
+.br
+.BI "    NVME_MI_CHSCF_CTEMP"
+, 
+.br
+.br
+.BI "    NVME_MI_CHSCF_PDLU"
+, 
+.br
+.br
+.BI "    NVME_MI_CHSCF_SPARE"
+, 
+.br
+.br
+.BI "    NVME_MI_CHSCF_CWARN"
+, 
+.br
+.br
+.BI "    NVME_MI_CHSCF_TCIDA"
+
+};
+.SH Constants
+.IP "NVME_MI_CHSCF_RDY" 12
+Ready
+.IP "NVME_MI_CHSCF_CFS" 12
+Controller Fatal Status
+.IP "NVME_MI_CHSCF_SHST" 12
+Shutdown Status
+.IP "NVME_MI_CHSCF_NSSRO" 12
+NVM Subsystem Reset Occurred
+.IP "NVME_MI_CHSCF_CECO" 12
+Controller Enable Change Occurred
+.IP "NVME_MI_CHSCF_NAC" 12
+Namespace Attribute Changed
+.IP "NVME_MI_CHSCF_FA" 12
+Firmware Activated
+.IP "NVME_MI_CHSCF_CSTS" 12
+Controller Status Change
+.IP "NVME_MI_CHSCF_CTEMP" 12
+Composite Temperature Change
+.IP "NVME_MI_CHSCF_PDLU" 12
+Percentage Used
+.IP "NVME_MI_CHSCF_SPARE" 12
+Available Spare
+.IP "NVME_MI_CHSCF_CWARN" 12
+Critical Warning
+.IP "NVME_MI_CHSCF_TCIDA" 12
+Telemetry Controller-Initiated Data Available

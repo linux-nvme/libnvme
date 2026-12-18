@@ -1,0 +1,25 @@
+.TH "nvme_mi_pcie_config_write" 9 "nvme_mi_pcie_config_write" "December 2026" "libnvme API manual" LINUX
+.SH NAME
+nvme_mi_pcie_config_write \- Perform a PCIe Configuration Write command.
+.SH SYNOPSIS
+.B "int" nvme_mi_pcie_config_write
+.BI "(nvme_mi_ctrl_t ctrl "  ","
+.BI "__u16 offset "  ","
+.BI "__u16 length "  ","
+.BI "const void *data "  ");"
+.SH ARGUMENTS
+.IP "ctrl" 12
+Controller to modify
+.IP "offset" 12
+Starting byte offset in PCIe Configuration Space (0..4095)
+.IP "length" 12
+Number of bytes to write (1..4096; \fIoffset\fP + \fIlength\fP <= 4096)
+.IP "data" 12
+Buffer containing \fIlength\fP bytes to write
+.SH "DESCRIPTION"
+Writes \fIlength\fP bytes from \fIdata\fP to the 4 KiB PCIe Configuration Space of
+\fIctrl\fP starting at \fIoffset\fP (Opcode 0x01, NVMe-MI section 7.2). Wire 4-byte
+dword alignment and trailing zero-padding are handled transparently.
+.SH "RETURN"
+0 on success, a positive NVMe-MI response status code (see
+\fIenum nvme_mi_resp_status\fP), or -1 with errno set otherwise.

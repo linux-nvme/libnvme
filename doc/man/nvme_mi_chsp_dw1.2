@@ -1,0 +1,42 @@
+.TH "libnvme" 9 "enum nvme_mi_chsp_dw1" "December 2026" "API Manual" LINUX
+.SH NAME
+enum nvme_mi_chsp_dw1 \- Controller Health Status Poll - NVMe Management Dword 1
+.SH SYNOPSIS
+enum nvme_mi_chsp_dw1 {
+.br
+.BI "    NVME_MI_CHSP_DW1_CSTS"
+, 
+.br
+.br
+.BI "    NVME_MI_CHSP_DW1_CTEMP"
+, 
+.br
+.br
+.BI "    NVME_MI_CHSP_DW1_PDLU"
+, 
+.br
+.br
+.BI "    NVME_MI_CHSP_DW1_SPARE"
+, 
+.br
+.br
+.BI "    NVME_MI_CHSP_DW1_CWARN"
+, 
+.br
+.br
+.BI "    NVME_MI_CHSP_DW1_CCF"
+
+};
+.SH Constants
+.IP "NVME_MI_CHSP_DW1_CSTS" 12
+Controller Status Changes
+.IP "NVME_MI_CHSP_DW1_CTEMP" 12
+Composite Temperature Changes
+.IP "NVME_MI_CHSP_DW1_PDLU" 12
+Percentage Used
+.IP "NVME_MI_CHSP_DW1_SPARE" 12
+Available Spare
+.IP "NVME_MI_CHSP_DW1_CWARN" 12
+Critical Warning
+.IP "NVME_MI_CHSP_DW1_CCF" 12
+Clear Changed Flags

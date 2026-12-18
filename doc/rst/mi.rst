@@ -285,6 +285,9 @@ will define parts of the reserved data, and may add further fields.
 ``nvme_mi_mi_opcode_subsys_health_status_poll``
   Subsystem Health Status Poll
 
+``nvme_mi_mi_opcode_ctrl_health_status_poll``
+  Controller Health Status Poll
+
 ``nvme_mi_mi_opcode_configuration_set``
   MI Configuration Set
 
@@ -1613,6 +1616,65 @@ a newly-allocated string containing the endpoint description, or
         NULL on failure.
 
 
+.. c:function:: void * nvme_mi_submit_entry (__u8 type, const struct nvme_mi_msg_hdr *hdr, size_t hdr_len, const void *data, size_t data_len)
+
+   Weak hook called before submitting an MI request
+
+**Parameters**
+
+``__u8 type``
+  message type
+
+``const struct nvme_mi_msg_hdr *hdr``
+  request message header
+
+``size_t hdr_len``
+  request message header length
+
+``const void *data``
+  request payload
+
+``size_t data_len``
+  request payload length
+
+**Description**
+
+This weak function may be overridden by applications for request logging.
+
+**Return**
+
+user data to pass to :c:type:`nvme_mi_submit_exit`().
+
+
+.. c:function:: void nvme_mi_submit_exit (__u8 type, const struct nvme_mi_msg_hdr *hdr, size_t hdr_len, const void *data, size_t data_len, void *user_data)
+
+   Weak hook called after receiving an MI response
+
+**Parameters**
+
+``__u8 type``
+  message type
+
+``const struct nvme_mi_msg_hdr *hdr``
+  response message header
+
+``size_t hdr_len``
+  response message header length
+
+``const void *data``
+  response payload
+
+``size_t data_len``
+  response payload length
+
+``void *user_data``
+  user data returned from :c:type:`nvme_mi_submit_entry`()
+
+**Description**
+
+This weak function may be overridden by applications for response logging.
+
+
 .. c:function:: int nvme_mi_mi_xfer (nvme_mi_ep_t ep, struct nvme_mi_mi_req_hdr *mi_req, size_t req_data_size, struct nvme_mi_mi_resp_hdr *mi_resp, size_t *resp_data_size)
 
    Raw mi transfer interface.
@@ -1785,6 +1847,83 @@ set, requests that the Composite Controller Status bits are cleared after
 the read. See NVMe-MI section 5.6 for details on the CCS bits.
 
 See :c:type:`struct nvme_mi_nvm_ss_health_status <nvme_mi_nvm_ss_health_status>`.
+
+**Return**
+
+The nvme command status if a response was received (see
+:c:type:`enum nvme_status_field <nvme_status_field>`) or -1 with errno set otherwise..
+
+
+.. c:function:: int nvme_mi_mi_controller_health_status_poll (nvme_mi_ep_t ep, __u16 start_ctrl_id, bool clear, __u32 dw0_flags, __u32 dw1_flags, struct nvme_mi_ctrl_health_status *entries, unsigned int *num_entries)
+
+   Read Controller Health Data Structure entries from the NVM subsystem
+
+**Parameters**
+
+``nvme_mi_ep_t ep``
+  Endpoint for MI communication
+
+``__u16 start_ctrl_id``
+  Starting Controller ID (SCTLID)
+
+``bool clear``
+  Clear Changed Flags (CCF): clear CHSCF and NAC/FA/TCIDA on returned
+  controllers
+
+``__u32 dw0_flags``
+  Controller selection flags (see :c:type:`enum nvme_mi_chsp_dw0 <nvme_mi_chsp_dw0>`)
+
+``__u32 dw1_flags``
+  Error selection filter flags (see :c:type:`enum nvme_mi_chsp_dw1 <nvme_mi_chsp_dw1>`)
+
+``struct nvme_mi_ctrl_health_status *entries``
+  Caller-allocated buffer to store Controller Health Data Structures
+
+``unsigned int *num_entries``
+  In/Out: on input, maximum entries to return; on successful
+  return, the number of entries populated in **entries**. Left
+  unmodified on error.
+
+**Description**
+
+Retrieves one or more Controller Health Data Structures into **entries**
+according to NVMe-MI 2.0 section 5.3. When **num_entries** specifies more than
+255 entries, multiple requests will be issued sequentially to fulfill the
+query. If any request fails, the contents of **entries** are undefined.
+
+See :c:type:`struct nvme_mi_ctrl_health_status <nvme_mi_ctrl_health_status>`, :c:type:`enum nvme_mi_chsp_dw0 <nvme_mi_chsp_dw0>`,
+:c:type:`enum nvme_mi_chsp_dw1 <nvme_mi_chsp_dw1>`.
+
+**Return**
+
+The nvme command status if a response was received (see
+:c:type:`enum nvme_status_field <nvme_status_field>`) or -1 with errno set otherwise..
+
+
+.. c:function:: int nvme_mi_mi_controller_health_status_poll_all (nvme_mi_ep_t ep, bool clear, struct nvme_mi_ctrl_health_status *entries, unsigned int *num_entries)
+
+   Read Controller Health Data Structure for all controllers from the NVM subsystem
+
+**Parameters**
+
+``nvme_mi_ep_t ep``
+  Endpoint for MI communication
+
+``bool clear``
+  Flag to clear changed flags for returned controllers
+
+``struct nvme_mi_ctrl_health_status *entries``
+  Buffer to receive health data structures
+
+``unsigned int *num_entries``
+  In/Out: on input, maximum entries to return; on successful
+  return, the number of entries populated in **entries**. Left
+  unmodified on error.
+
+**Description**
+
+Convenience helper to query all controller types starting from ID 0 with
+Report All enabled.
 
 **Return**
 
@@ -4345,6 +4484,198 @@ The nvme command status if a response was received (see
 :c:type:`enum nvme_status_field <nvme_status_field>`) or -1 with errno set otherwise.
 
 
+.. c:function:: int nvme_mi_pcie_config_read (nvme_mi_ctrl_t ctrl, __u16 offset, __u16 length, void *data)
+
+   Perform a PCIe Configuration Read command.
+
+**Parameters**
+
+``nvme_mi_ctrl_t ctrl``
+  Controller to query
+
+``__u16 offset``
+  Starting byte offset in PCIe Configuration Space (0..4095)
+
+``__u16 length``
+  Number of bytes to read (1..4096; **offset** + **length** <= 4096)
+
+``void *data``
+  Buffer to populate with **length** bytes of configuration data
+
+**Description**
+
+Reads **length** bytes from the 4 KiB PCIe Configuration Space of **ctrl**
+starting at **offset** (Opcode 0x00, NVMe-MI section 7.1). Wire 4-byte dword
+padding is handled transparently.
+
+**Return**
+
+0 on success, a positive NVMe-MI response status code (see
+:c:type:`enum nvme_mi_resp_status <nvme_mi_resp_status>`), or -1 with errno set otherwise.
+
+
+.. c:function:: int nvme_mi_pcie_config_write (nvme_mi_ctrl_t ctrl, __u16 offset, __u16 length, const void *data)
+
+   Perform a PCIe Configuration Write command.
+
+**Parameters**
+
+``nvme_mi_ctrl_t ctrl``
+  Controller to modify
+
+``__u16 offset``
+  Starting byte offset in PCIe Configuration Space (0..4095)
+
+``__u16 length``
+  Number of bytes to write (1..4096; **offset** + **length** <= 4096)
+
+``const void *data``
+  Buffer containing **length** bytes to write
+
+**Description**
+
+Writes **length** bytes from **data** to the 4 KiB PCIe Configuration Space of
+**ctrl** starting at **offset** (Opcode 0x01, NVMe-MI section 7.2). Wire 4-byte
+dword alignment and trailing zero-padding are handled transparently.
+
+**Return**
+
+0 on success, a positive NVMe-MI response status code (see
+:c:type:`enum nvme_mi_resp_status <nvme_mi_resp_status>`), or -1 with errno set otherwise.
+
+
+.. c:function:: int nvme_mi_pcie_mem_read (nvme_mi_ctrl_t ctrl, __u8 bar, __u64 offset, __u16 length, void *data)
+
+   Perform a PCIe Memory Read command.
+
+**Parameters**
+
+``nvme_mi_ctrl_t ctrl``
+  Controller to query
+
+``__u8 bar``
+  PCIe Base Address Register index (0..5, corresponding to BAR0..BAR5)
+
+``__u64 offset``
+  64-bit byte offset within the specified Memory BAR
+
+``__u16 length``
+  Number of bytes to read (1..4096)
+
+``void *data``
+  Buffer to populate with **length** bytes of memory BAR data
+
+**Description**
+
+Reads **length** bytes from the PCIe Memory BAR **bar** of **ctrl** starting at
+64-bit **offset** (Opcode 0x02, NVMe-MI section 7.5). Wire 4-byte dword
+padding is handled transparently.
+
+**Return**
+
+0 on success, a positive NVMe-MI response status code (see
+:c:type:`enum nvme_mi_resp_status <nvme_mi_resp_status>`), or -1 with errno set otherwise.
+
+
+.. c:function:: int nvme_mi_pcie_mem_write (nvme_mi_ctrl_t ctrl, __u8 bar, __u64 offset, __u16 length, const void *data)
+
+   Perform a PCIe Memory Write command.
+
+**Parameters**
+
+``nvme_mi_ctrl_t ctrl``
+  Controller to modify
+
+``__u8 bar``
+  PCIe Base Address Register index (0..5, corresponding to BAR0..BAR5)
+
+``__u64 offset``
+  64-bit byte offset within the specified Memory BAR
+
+``__u16 length``
+  Number of bytes to write (1..4096)
+
+``const void *data``
+  Buffer containing **length** bytes to write
+
+**Description**
+
+Writes **length** bytes from **data** to the PCIe Memory BAR **bar** of **ctrl**
+starting at 64-bit **offset** (Opcode 0x03, NVMe-MI section 7.6). Wire 4-byte
+dword alignment and trailing zero-padding are handled transparently.
+
+**Return**
+
+0 on success, a positive NVMe-MI response status code (see
+:c:type:`enum nvme_mi_resp_status <nvme_mi_resp_status>`), or -1 with errno set otherwise.
+
+
+.. c:function:: int nvme_mi_pcie_io_read (nvme_mi_ctrl_t ctrl, __u8 bar, __u32 offset, __u16 length, void *data)
+
+   Perform a PCIe I/O Read command.
+
+**Parameters**
+
+``nvme_mi_ctrl_t ctrl``
+  Controller to query
+
+``__u8 bar``
+  PCIe Base Address Register index (0..5, corresponding to BAR0..BAR5)
+
+``__u32 offset``
+  32-bit byte offset within the specified I/O BAR
+
+``__u16 length``
+  Number of bytes to read (1..4096)
+
+``void *data``
+  Buffer to populate with **length** bytes of I/O BAR data
+
+**Description**
+
+Reads **length** bytes from the PCIe I/O BAR **bar** of **ctrl** starting at 32-bit
+**offset** (Opcode 0x04, NVMe-MI section 7.3). Wire 4-byte dword padding is
+handled transparently.
+
+**Return**
+
+0 on success, a positive NVMe-MI response status code (see
+:c:type:`enum nvme_mi_resp_status <nvme_mi_resp_status>`), or -1 with errno set otherwise.
+
+
+.. c:function:: int nvme_mi_pcie_io_write (nvme_mi_ctrl_t ctrl, __u8 bar, __u32 offset, __u16 length, const void *data)
+
+   Perform a PCIe I/O Write command.
+
+**Parameters**
+
+``nvme_mi_ctrl_t ctrl``
+  Controller to modify
+
+``__u8 bar``
+  PCIe Base Address Register index (0..5, corresponding to BAR0..BAR5)
+
+``__u32 offset``
+  32-bit byte offset within the specified I/O BAR
+
+``__u16 length``
+  Number of bytes to write (1..4096)
+
+``const void *data``
+  Buffer containing **length** bytes to write
+
+**Description**
+
+Writes **length** bytes from **data** to the PCIe I/O BAR **bar** of **ctrl** starting
+at 32-bit **offset** (Opcode 0x05, NVMe-MI section 7.4). Wire 4-byte dword
+alignment and trailing zero-padding are handled transparently.
+
+**Return**
+
+0 on success, a positive NVMe-MI response status code (see
+:c:type:`enum nvme_mi_resp_status <nvme_mi_resp_status>`), or -1 with errno set otherwise.
+
+
 
 
 .. c:enum:: nvme_mi_aem_handler_next_action
@@ -4593,5 +4924,157 @@ aem event data.  The callback function should return NVME_MI_AEM_HNA_ACK for nor
 **Return**
 
 0 is a success, nonzero is an error and errno may be read for further details
+
+
+
+
+.. c:enum:: nvme_mi_pcie_opcode
+
+   Operation code for NVMe-MI PCIe commands.
+
+**Constants**
+
+``nvme_mi_pcie_opcode_cfg_read``
+  PCIe Configuration Read (Section 7.1)
+
+``nvme_mi_pcie_opcode_cfg_write``
+  PCIe Configuration Write (Section 7.2)
+
+``nvme_mi_pcie_opcode_mem_read``
+  PCIe Memory Read (Section 7.5)
+
+``nvme_mi_pcie_opcode_mem_write``
+  PCIe Memory Write (Section 7.6)
+
+``nvme_mi_pcie_opcode_io_read``
+  PCIe I/O Read (Section 7.3)
+
+``nvme_mi_pcie_opcode_io_write``
+  PCIe I/O Write (Section 7.4)
+
+
+
+
+.. c:struct:: nvme_mi_pcie_req_hdr
+
+   PCIe command request header.
+
+**Definition**
+
+::
+
+  struct nvme_mi_pcie_req_hdr {
+    struct nvme_mi_msg_hdr hdr;
+    __u8 opcode;
+    __u8 rsvd;
+    __le16 ctrlid;
+    __le32 nmd0, nmd1, nmd2;
+  };
+
+**Members**
+
+``hdr``
+  generic MI message header
+
+``opcode``
+  opcode (OPC) for the specific PCIe command
+
+``rsvd``
+  reserved
+
+``ctrlid``
+  Controller ID (CTLID) of the NVMe Controller this command targets
+
+``nmd0``
+  PCIe Request Dword 0 - command specific usage
+
+``nmd1``
+  PCIe Request Dword 1 - command specific usage
+
+``nmd2``
+  PCIe Request Dword 2 - command specific usage
+
+
+**Description**
+
+Wire format for PCIe command request headers (20 bytes), defined in the
+NVMe-MI PCIe Command Set. NMIMT in **hdr.nmp** is set to NVME_MI_MT_PCIE (4)
+by nvme_mi_pcie_xfer().
+
+
+
+
+.. c:struct:: nvme_mi_pcie_resp_hdr
+
+   PCIe command response header.
+
+**Definition**
+
+::
+
+  struct nvme_mi_pcie_resp_hdr {
+    struct nvme_mi_msg_hdr hdr;
+    __u8 status;
+    __u8 rsvd[3];
+  };
+
+**Members**
+
+``hdr``
+  generic MI message header
+
+``status``
+  generic response status from command; non-zero on failure
+
+``rsvd``
+  reserved
+
+
+**Description**
+
+Wire format for PCIe command response headers (8 bytes), defined in the
+NVMe-MI PCIe Command Set.
+
+
+.. c:function:: int nvme_mi_pcie_xfer (nvme_mi_ep_t ep, struct nvme_mi_pcie_req_hdr *pcie_req, size_t req_data_size, struct nvme_mi_pcie_resp_hdr *pcie_resp, size_t *resp_data_size)
+
+   Raw PCIe transfer interface.
+
+**Parameters**
+
+``nvme_mi_ep_t ep``
+  endpoint to send the PCIe command to
+
+``struct nvme_mi_pcie_req_hdr *pcie_req``
+  request data
+
+``size_t req_data_size``
+  size of request data payload
+
+``struct nvme_mi_pcie_resp_hdr *pcie_resp``
+  buffer for response data
+
+``size_t *resp_data_size``
+  size of response data buffer, updated to received size
+
+**Description**
+
+Performs an arbitrary NVMe-MI PCIe command, using the provided request data,
+in **pcie_req**. The size of the request data *payload* is specified in
+**req_data_size** - this does not include the standard header length (so a
+header-only request would have a size of 0). Note that the PCIe Request
+Doublewords are considered part of the header data.
+
+On success, response data is stored in **pcie_resp**, which has an optional
+appended payload buffer of **resp_data_size** bytes. The actual payload
+size transferred will be stored in **resp_data_size**. This size does not
+include the PCIe response header, so 0 represents no payload.
+
+See: :c:type:`struct nvme_mi_pcie_req_hdr <nvme_mi_pcie_req_hdr>` and :c:type:`struct nvme_mi_pcie_resp_hdr <nvme_mi_pcie_resp_hdr>`.
+
+**Return**
+
+The nvme command status if a response was received (see
+:c:type:`enum nvme_status_field <nvme_status_field>`) or -1 with errno set otherwise.
 
 

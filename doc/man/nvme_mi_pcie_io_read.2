@@ -1,0 +1,28 @@
+.TH "nvme_mi_pcie_io_read" 9 "nvme_mi_pcie_io_read" "December 2026" "libnvme API manual" LINUX
+.SH NAME
+nvme_mi_pcie_io_read \- Perform a PCIe I/O Read command.
+.SH SYNOPSIS
+.B "int" nvme_mi_pcie_io_read
+.BI "(nvme_mi_ctrl_t ctrl "  ","
+.BI "__u8 bar "  ","
+.BI "__u32 offset "  ","
+.BI "__u16 length "  ","
+.BI "void *data "  ");"
+.SH ARGUMENTS
+.IP "ctrl" 12
+Controller to query
+.IP "bar" 12
+PCIe Base Address Register index (0..5, corresponding to BAR0..BAR5)
+.IP "offset" 12
+32-bit byte offset within the specified I/O BAR
+.IP "length" 12
+Number of bytes to read (1..4096)
+.IP "data" 12
+Buffer to populate with \fIlength\fP bytes of I/O BAR data
+.SH "DESCRIPTION"
+Reads \fIlength\fP bytes from the PCIe I/O BAR \fIbar\fP of \fIctrl\fP starting at 32-bit
+\fIoffset\fP (Opcode 0x04, NVMe-MI section 7.3). Wire 4-byte dword padding is
+handled transparently.
+.SH "RETURN"
+0 on success, a positive NVMe-MI response status code (see
+\fIenum nvme_mi_resp_status\fP), or -1 with errno set otherwise.

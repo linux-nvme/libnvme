@@ -1,0 +1,41 @@
+.TH "nvme_mi_mi_controller_health_status_poll" 9 "nvme_mi_mi_controller_health_status_poll" "December 2026" "libnvme API manual" LINUX
+.SH NAME
+nvme_mi_mi_controller_health_status_poll \- Read Controller Health Data Structure entries from the NVM subsystem
+.SH SYNOPSIS
+.B "int" nvme_mi_mi_controller_health_status_poll
+.BI "(nvme_mi_ep_t ep "  ","
+.BI "__u16 start_ctrl_id "  ","
+.BI "bool clear "  ","
+.BI "__u32 dw0_flags "  ","
+.BI "__u32 dw1_flags "  ","
+.BI "struct nvme_mi_ctrl_health_status *entries "  ","
+.BI "unsigned int *num_entries "  ");"
+.SH ARGUMENTS
+.IP "ep" 12
+Endpoint for MI communication
+.IP "start_ctrl_id" 12
+Starting Controller ID (SCTLID)
+.IP "clear" 12
+Clear Changed Flags (CCF): clear CHSCF and NAC/FA/TCIDA on returned
+controllers
+.IP "dw0_flags" 12
+Controller selection flags (see \fIenum nvme_mi_chsp_dw0\fP)
+.IP "dw1_flags" 12
+Error selection filter flags (see \fIenum nvme_mi_chsp_dw1\fP)
+.IP "entries" 12
+Caller-allocated buffer to store Controller Health Data Structures
+.IP "num_entries" 12
+In/Out: on input, maximum entries to return; on successful
+return, the number of entries populated in \fIentries\fP. Left
+unmodified on error.
+.SH "DESCRIPTION"
+Retrieves one or more Controller Health Data Structures into \fIentries\fP
+according to NVMe-MI 2.0 section 5.3. When \fInum_entries\fP specifies more than
+255 entries, multiple requests will be issued sequentially to fulfill the
+query. If any request fails, the contents of \fIentries\fP are undefined.
+
+See \fIstruct nvme_mi_ctrl_health_status\fP, \fIenum nvme_mi_chsp_dw0\fP,
+\fIenum nvme_mi_chsp_dw1\fP.
+.SH "RETURN"
+The nvme command status if a response was received (see
+\fIenum nvme_status_field\fP) or -1 with errno set otherwise..

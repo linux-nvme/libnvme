@@ -1,0 +1,25 @@
+.TH "nvme_mi_submit_entry" 9 "nvme_mi_submit_entry" "December 2026" "libnvme API manual" LINUX
+.SH NAME
+nvme_mi_submit_entry \- Weak hook called before submitting an MI request
+.SH SYNOPSIS
+.B "void *" nvme_mi_submit_entry
+.BI "(__u8 type "  ","
+.BI "const struct nvme_mi_msg_hdr *hdr "  ","
+.BI "size_t hdr_len "  ","
+.BI "const void *data "  ","
+.BI "size_t data_len "  ");"
+.SH ARGUMENTS
+.IP "type" 12
+message type
+.IP "hdr" 12
+request message header
+.IP "hdr_len" 12
+request message header length
+.IP "data" 12
+request payload
+.IP "data_len" 12
+request payload length
+.SH "DESCRIPTION"
+This weak function may be overridden by applications for request logging.
+.SH "RETURN"
+user data to pass to &\fBnvme_mi_submit_exit\fP.
