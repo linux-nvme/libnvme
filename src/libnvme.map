@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 LIBNVME_UNRELEASED {
+};
+
+LIBNVME_1_17 {
 	global:
 		nvme_ctrl_is_discovered;
 		nvme_ctrl_set_discovered;
