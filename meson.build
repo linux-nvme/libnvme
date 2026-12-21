@@ -304,29 +304,27 @@ endif
 subdir('doc')
 
 ################################################################################
-if meson.version().version_compare('>=0.53.0')
-    path_dict = {
-        'prefixdir':         prefixdir,
-        'sysconfdir':        sysconfdir,
-        'bindir':            bindir,
-        'includedir':        includedir,
-        'datadir':           datadir,
-        'mandir':            mandir,
-        'libdir':            libdir,
-        'build location':    meson.current_build_dir(),
-    }
-    summary(path_dict, section: 'Paths')
-    dep_dict = {
-        'json-c':            json_c_dep.found(),
-        'OpenSSL':           openssl_dep.found(),
-        'keyutitls':         keyutils_dep.found(),
-        'libdbus':           libdbus_dep.found(),
-        'Python 3':          py3_dep.found(),
-        'liburing':          liburing_dep.found(),
-    }
-    summary(dep_dict, section: 'Dependencies')
-    conf_dict = {
-        'git version':       conf.get('GIT_VERSION'),
-    }
-    summary(conf_dict, section: 'Configuration')
-endif
+path_dict = {
+    'prefixdir':         prefixdir,
+    'sysconfdir':        sysconfdir,
+    'bindir':            bindir,
+    'includedir':        includedir,
+    'datadir':           datadir,
+    'mandir':            mandir,
+    'libdir':            libdir,
+    'build location':    meson.current_build_dir(),
+}
+summary(path_dict, section: 'Paths')
+dep_dict = {
+    'json-c':            json_c_dep.found(),
+    'OpenSSL':           openssl_dep.found(),
+    'keyutitls':         keyutils_dep.found(),
+    'libdbus':           libdbus_dep.found(),
+    'Python 3':          py3_dep.found(),
+    'liburing':          liburing_dep.found(),
+}
+summary(dep_dict, section: 'Dependencies')
+conf_dict = {
+    'git version':       conf.get('GIT_VERSION'),
+}
+summary(conf_dict, section: 'Configuration')
