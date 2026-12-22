@@ -34,4 +34,18 @@ if diff.found()
             depends : tree_dump,
         )
     endforeach
+
+    tree_eui = find_program('tree-eui.sh')
+
+    test(
+        'tree-pcie-eui',
+        tree_eui,
+        args : [
+            meson.current_build_dir(),
+            tree_dump.full_path(),
+            files('data/tree-pcie.tar.xz'),
+            files('data/tree-pcie.out'),
+        ],
+        depends : tree_dump,
+    )
 endif

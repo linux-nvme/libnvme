@@ -6,6 +6,7 @@
  * Authors: Keith Busch <keith.busch@wdc.com>
  * 	    Chaitanya Kulkarni <chaitanya.kulkarni@wdc.com>
  */
+#include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
 #include <stdint.h>
@@ -2729,15 +2730,27 @@ static int nvme_strtoeuid(const char *str, void *res)
 	__u8 *eui = res;
 	int hi, lo, i;
 
-	/* the sysfs eui attribute is the EUI-64 as 16 hex digits */
+	/*
+	 * The kernel emits the EUI-64 as eight space-separated hex bytes
+	 * (%8ph), e.g. "ca f2 5b 03 ff 00 00 a0". Accept the compact
+	 * 16-hex-digit form as well.
+	 */
 	for (i = 0; i < 8; i++) {
-		hi = hex_digit(str[2 * i]);
-		lo = hex_digit(str[2 * i + 1]);
-		if (hi < 0 || lo < 0)
+		while (isspace((unsigned char)*str))
+			str++;
+		hi = hex_digit(*str);
+		if (hi < 0)
 			return -EINVAL;
+		str++;
+		lo = hex_digit(*str);
+		if (lo < 0)
+			return -EINVAL;
+		str++;
 		eui[i] = hi << 4 | lo;
 	}
-	return 0;
+	while (isspace((unsigned char)*str))
+		str++;
+	return *str ? -EINVAL : 0;
 }
 
 static int nvme_strtouuid(const char *str, void *res)
